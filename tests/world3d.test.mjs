@@ -229,6 +229,36 @@ test('voxel meshing culls hidden faces and stays inside a 4 GB budget', () => {
   assert.ok(geo.boundingSphere, 'chunks can be frustum culled');
 });
 
+test('every voxel face is wound to face outwards', () => {
+  // A quad wound the wrong way is culled by the GPU, which would make the
+  // whole town invisible. Check the geometric normal against the stored one.
+  const w = buildVoxels(town, CONFIG.voxel);
+  const { chunks } = voxelGeometries(w, CONFIG.voxel.chunk);
+  let checked = 0;
+  for (const c of chunks) {
+    const p = c.geometry.attributes.position.array, n = c.geometry.attributes.normal.array;
+    for (let q = 0; q < p.length / 18; q++) {
+      const o = q * 18;
+      const ax = p[o + 3] - p[o], ay = p[o + 4] - p[o + 1], az = p[o + 5] - p[o + 2];
+      const bx = p[o + 6] - p[o], by = p[o + 7] - p[o + 1], bz = p[o + 8] - p[o + 2];
+      const dot = (ay * bz - az * by) * n[o] + (az * bx - ax * bz) * n[o + 1] + (ax * by - ay * bx) * n[o + 2];
+      assert.ok(dot > 0, `quad ${q} in a chunk is wound inside out`);
+      checked++;
+    }
+  }
+  assert.ok(checked > 10000, `checked ${checked} quads`);
+
+  const fig = voxelFigureGeometry(0.34);
+  const p = fig.attributes.position.array, n = fig.attributes.normal.array;
+  for (let q = 0; q < p.length / 18; q++) {
+    const o = q * 18;
+    const ax = p[o + 3] - p[o], ay = p[o + 4] - p[o + 1], az = p[o + 5] - p[o + 2];
+    const bx = p[o + 6] - p[o], by = p[o + 7] - p[o + 1], bz = p[o + 8] - p[o + 2];
+    const dot = (ay * bz - az * by) * n[o] + (az * bx - ax * bz) * n[o + 1] + (ax * by - ay * bx) * n[o + 2];
+    assert.ok(dot > 0, `figure quad ${q} is wound inside out`);
+  }
+});
+
 test('voxel surfaces carry baked ambient occlusion', () => {
   const w = buildVoxels(town, CONFIG.voxel);
   const { chunks } = voxelGeometries(w, CONFIG.voxel.chunk);

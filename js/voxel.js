@@ -61,12 +61,12 @@ function hash3(x, y, z) {
  * where `data[(y * nz + z) * nx + x]` is a material id (0 = air).
  */
 export function buildVoxels(town, cfg = {}) {
-  const size = cfg.size ?? VOXEL;
+  const size = cfg.size ?? 1;
   const half = town.bounds;
   const nx = Math.ceil((half * 2) / size);
   const nz = nx;
   const G = 1;                 // ground sits at level 0, everything else on top
-  const ny = (cfg.levels ?? 8) + G;
+  const ny = (cfg.levels ?? 16) + G;
   const data = new Uint8Array(nx * ny * nz);
   const rng = makeRng(town.seed ?? 1337);
 

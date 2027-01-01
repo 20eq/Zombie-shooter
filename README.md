@@ -100,9 +100,10 @@ vendor/three/         three.js r188 (MIT)
 npm test
 ```
 
-19 tests, all headless — no renderer needed, because the town is generated as plain data and collision/occlusion are pure functions:
+20 tests, all headless — no renderer needed, because the town is generated as plain data and collision/occlusion are pure functions:
 
 - the voxel field is deterministic, uses 1 byte per cell, and the town has varied surfaces (roads, ground, a real perimeter wall, buildings above street level)
+- every face is wound outwards, so backface culling cannot hide the town
 - face culling works and the buffers stay inside the 4 GB budget (field < 1 MB, buffers < 12 MB, < 60k quads, < 80 chunks)
 - ambient occlusion is baked into vertex colours and corners are measurably darker than open faces
 - sixty zombies share exactly one geometry buffer
