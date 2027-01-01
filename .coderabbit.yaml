@@ -55,12 +55,28 @@ reviews:
         game. Prefer object reuse or caps for particle/decals collections.
     - path: "js/zombie.js"
       instructions: >
-        Zombie AI and rendering. Check that O(n) chase loops stay cheap and that
-        damage/cooldown logic cannot be triggered more than once per attack tick.
-    - path: "js/particles.js"
+        Zombie AI and rendering. Check that O(n) chase loops stay cheap, that
+        damage/cooldown logic cannot trigger more than once per attack tick, and
+        that movement goes through moveWithCollision rather than raw x/z writes.
+    - path: "js/gore.js"
       instructions: >
-        Blood particles and decals. Both collections must stay bounded by the
-        caps in js/config.js (blood.maxParticles, blood.maxDecals).
+        Blood droplets and ground pools. Both collections must stay bounded by
+        the caps in js/config.js (fx.maxParticles, fx.maxDecals), and every
+        pooled mesh/material must be disposed when it expires.
+    - path: "js/town.js"
+      instructions: >
+        Town generation, collision and line of sight. Layout must stay
+        deterministic for a given seed, and the move/line-of-sight helpers are
+        shared with the tests, so gameplay and tests must not diverge.
+    - path: "js/world3d.js"
+      instructions: >
+        Geometry, lights and shadows. Point lights must stay within the pooled
+        budget (lampLights + campfireLights) no matter how far the player
+        moves; flag any per-frame allocation or light created outside the pool.
+    - path: "js/bandit.js"
+      instructions: >
+        Bandit AI. They must require line of sight before firing and must not
+        be able to shoot through buildings.
     - path: "js/input.js"
       instructions: >
         Input handling. Check touch listener cleanup, passive/non-passive
