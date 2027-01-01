@@ -4,7 +4,7 @@
 
 import { test, before } from 'node:test';
 import assert from 'node:assert/strict';
-import { CONFIG } from '../js/config.js';
+import { CONFIG } from '../worlds/bloodshooter/js/config.js';
 
 // ---------------------------------------------------------------------------
 // Minimal DOM stub
@@ -143,7 +143,7 @@ function click(el) {
 }
 
 before(async () => {
-  await import('../js/main.js');
+  await import('../worlds/bloodshooter/js/main.js');
   canvas = elements.get('game');
   game = fakeWindow.__game;
   assert.ok(game, 'debug hook exposed when ?debug=1');

@@ -1,13 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { Zombie } from '../js/zombie.js';
-import { Bullet } from '../js/bullet.js';
-import { Particles } from '../js/particles.js';
-import { Player } from '../js/player.js';
-import { Pickup } from '../js/pickups.js';
-import { CONFIG } from '../js/config.js';
-import { clamp, angleDiff, formatTime, pickWeighted } from '../js/utils.js';
+import { Zombie } from '../worlds/bloodshooter/js/zombie.js';
+import { Bullet } from '../worlds/bloodshooter/js/bullet.js';
+import { Particles } from '../worlds/bloodshooter/js/particles.js';
+import { Player } from '../worlds/bloodshooter/js/player.js';
+import { Pickup } from '../worlds/bloodshooter/js/pickups.js';
+import { CONFIG } from '../worlds/bloodshooter/js/config.js';
+import { clamp, angleDiff, formatTime, pickWeighted } from '../worlds/bloodshooter/js/utils.js';
 
 test('zombie takes body damage and double on headshots', () => {
   const z = new Zombie(100, 100, 'walker', 1);

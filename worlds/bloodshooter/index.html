@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>BLOODSHOOTER — Zombie Outbreak</title>
+  <meta name="description" content="A bloody top-down zombie shooter. Survive the waves." />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div id="game-wrap">
+    <canvas id="game"></canvas>
+
+    <!-- HUD -->
+    <div id="hud" class="hidden">
+      <div class="hud-top">
+        <div class="hud-box">
+          <span class="hud-label">WAVE</span>
+          <span id="hud-wave" class="hud-value">1</span>
+        </div>
+        <div class="hud-box">
+          <span class="hud-label">SCORE</span>
+          <span id="hud-score" class="hud-value">0</span>
+        </div>
+        <div class="hud-box">
+          <span class="hud-label">KILLS</span>
+          <span id="hud-kills" class="hud-value">0</span>
+        </div>
+        <div class="hud-box">
+          <span class="hud-label">ZOMBIES LEFT</span>
+          <span id="hud-left" class="hud-value">0</span>
+        </div>
+      </div>
+
+      <div class="hud-bottom">
+        <div class="hud-health">
+          <div class="hud-label">HEALTH</div>
+          <div class="bar"><div id="health-fill" class="bar-fill health"></div></div>
+          <span id="health-text" class="hud-small">100</span>
+        </div>
+        <div class="hud-weapon">
+          <div id="weapon-name" class="weapon-name">PISTOL</div>
+          <div class="ammo"><span id="ammo-mag">12</span><span class="ammo-sep">/</span><span id="ammo-reserve">60</span></div>
+          <div class="bar small"><div id="reload-fill" class="bar-fill reload"></div></div>
+          <div id="reload-text" class="hud-small"></div>
+        </div>
+      </div>
+
+      <div id="wave-banner" class="wave-banner hidden">WAVE 1</div>
+      <div id="damage-vignette"></div>
+    </div>
+
+    <!-- Start screen -->
+    <div id="start-screen" class="overlay">
+      <div class="panel">
+        <h1 class="title">BLOOD<span>SHOOTER</span></h1>
+        <p class="subtitle">ZOMBIE OUTBREAK</p>
+        <p class="lore">The dead have risen. The city is overrun. You are the last survivor with a gun and a grudge. Hold the line. Paint the streets red.</p>
+
+        <div class="controls-grid">
+          <div><kbd>W A S D</kbd><span>Move</span></div>
+          <div><kbd>MOUSE</kbd><span>Aim</span></div>
+          <div><kbd>LMB</kbd><span>Shoot</span></div>
+          <div><kbd>R</kbd><span>Reload</span></div>
+          <div><kbd>SHIFT</kbd><span>Sprint</span></div>
+          <div><kbd>SPACE</kbd><span>Dash</span></div>
+          <div><kbd>1 2 3</kbd><span>Weapons</span></div>
+          <div><kbd>P</kbd><span>Pause</span></div>
+        </div>
+
+        <div class="weapons-list">
+          <span class="tag">🔫 Pistol</span>
+          <span class="tag">💥 Shotgun</span>
+          <span class="tag">🔥 Rifle</span>
+          <span class="tag">🩸 Medkit</span>
+        </div>
+
+        <button id="start-btn" class="btn">▶ &nbsp;START KILLING</button>
+        <p class="hint">Headshots deal 2× damage. Brutes drop medkits. Runners are fast — don't let them surround you.</p>
+        <p class="hint small">Touch: left thumb to move, right thumb to aim &amp; shoot.</p>
+      </div>
+    </div>
+
+    <!-- Pause -->
+    <div id="pause-screen" class="overlay hidden">
+      <div class="panel small-panel">
+        <h2>PAUSED</h2>
+        <p class="lore">The horde waits for no one.</p>
+        <button id="resume-btn" class="btn">RESUME</button>
+        <button id="restart-btn-2" class="btn secondary">RESTART</button>
+      </div>
+    </div>
+
+    <!-- Game over -->
+    <div id="gameover-screen" class="overlay hidden">
+      <div class="panel">
+        <h1 class="title dead">YOU DIED</h1>
+        <p class="subtitle">THE HORDE FEASTS TONIGHT</p>
+        <div class="stats">
+          <div><span class="stat-label">WAVE</span><span id="final-wave" class="stat-value">1</span></div>
+          <div><span class="stat-label">SCORE</span><span id="final-score" class="stat-value">0</span></div>
+          <div><span class="stat-label">KILLS</span><span id="final-kills" class="stat-value">0</span></div>
+          <div><span class="stat-label">ACCURACY</span><span id="final-acc" class="stat-value">0%</span></div>
+          <div><span class="stat-label">TIME</span><span id="final-time" class="stat-value">0:00</span></div>
+        </div>
+        <button id="restart-btn" class="btn">↻ &nbsp;PLAY AGAIN</button>
+      </div>
+    </div>
+
+    <!-- Touch controls -->
+    <div id="touch-controls" class="hidden">
+      <div id="stick-move" class="stick"><div class="stick-knob"></div></div>
+      <div id="stick-aim" class="stick"><div class="stick-knob"></div></div>
+      <button id="fire-btn" class="fire-btn" aria-label="Fire">FIRE</button>
+    </div>
+  </div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

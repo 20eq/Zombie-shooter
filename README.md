@@ -4,18 +4,20 @@ A top-down 2D shooter and a first-person 3D blood world. Vanilla JavaScript, no 
 
 | World | What it is | Where |
 |---|---|---|
-| **BLOODSHOOTER** | 2D top-down canvas shooter, zero dependencies | [`index.html`](index.html) |
 | **CRUOR** | 3D first-person survival on a blood-drowned plain | [`worlds/cruor/`](worlds/cruor/) |
+| **BLOODSHOOTER** | 2D top-down canvas shooter, zero dependencies | [`worlds/bloodshooter/`](worlds/bloodshooter/) |
 
 ## Play
 
 ```bash
 npm start          # or: python3 -m http.server 8080
-# 2D world:  http://localhost:8080/
-# 3D world:  http://localhost:8080/worlds/cruor/
+# world picker:  http://localhost:8080/
+# 3D world:      http://localhost:8080/worlds/cruor/
+# 2D world:      http://localhost:8080/worlds/bloodshooter/
 ```
 
-No build step, no install. Any static file server works.
+No build step, no install. Any static file server works. The root page is just a
+picker — open the world you want directly if you prefer.
 
 ---
 
@@ -106,19 +108,22 @@ Touch: left stick moves, right stick aims + fires, plus a FIRE button.
 ## Project layout
 
 ```
-index.html          Screen markup + HUD
-css/style.css       All styling (menus, HUD, touch sticks)
-js/config.js        Every balance number in one place
-js/main.js          Game loop, waves, input wiring, render, HUD
-js/player.js        Movement, dash, aiming, health
-js/zombie.js        AI chase, attack, damage, rendering
-js/bullet.js        Projectiles + hit / headshot detection
-js/particles.js     Blood particles + persistent blood decals
-js/pickups.js       Medkits, ammo and weapon drops
-js/audio.js         WebAudio synthesized sound effects
-js/input.js         Keyboard, mouse and touch input
-js/utils.js         Small math/format helpers
-tests/              Node test runner unit tests
+worlds/bloodshooter/
+  index.html          Screen markup + HUD
+  css/style.css       All styling (menus, HUD, touch sticks)
+  js/config.js        Every balance number in one place
+  js/main.js          Game loop, waves, input wiring, render, HUD
+  js/player.js        Movement, dash, aiming, health
+  js/zombie.js        AI chase, attack, damage, rendering
+  js/bullet.js        Projectiles + hit / headshot detection
+  js/particles.js     Blood particles + persistent blood decals
+  js/pickups.js       Medkits, ammo and weapon drops
+  js/audio.js         WebAudio synthesized sound effects
+  js/input.js         Keyboard, mouse and touch input
+  js/utils.js         Small math/format helpers
+
+tests/                Node test runner suites (2D + 3D)
+index.html            World picker at the repo root
 ```
 
 ## Tuning
@@ -131,8 +136,11 @@ All gameplay numbers live in `js/config.js`: weapon damage/fire rate/magazine, z
 npm test
 ```
 
-- `tests/combat.test.mjs` — damage math, headshot detection, swept bullet collision, particle caps, player health, zombie melee cooldown, config sourcing, utils.
-- `tests/runtime.test.mjs` — boots the real `js/main.js` against a tiny hand-rolled DOM stub and drives the actual game loop: start, wave 1, firing, shotgun pellet spread, reload, holstered-weapon cooldowns, kill/score/blood, game over, restart, pause and touch-control activation.
+- `tests/bloodshooter.test.mjs` — damage math, headshot detection, swept bullet collision, particle caps, player health, zombie melee cooldown, config sourcing, utils.
+- `tests/bloodshooter.runtime.test.mjs` — boots the real `worlds/bloodshooter/js/main.js` against a tiny hand-rolled DOM stub and drives the actual game loop: start, wave 1, firing, shotgun pellet spread, reload, holstered-weapon cooldowns, kill/score/blood, game over, restart, pause and touch-control activation.
+- `tests/cruor.test.mjs` — the 3D world, headless: swept cylinder collision, headshot vs body detection, bullets passing overhead, zombie AI and melee cooldown, gore caps and cleanup, player move/dash/heal/death, arena clamping, aim spread, pickups, plus static guards that every DOM id the 3D game touches exists in its HTML and every `THREE.*` API it references exists in the vendored build.
+
+43 tests, all green on Node 20 and 22.
 
 ## Debug hook
 
