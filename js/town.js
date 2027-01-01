@@ -120,6 +120,7 @@ export function generateTown(cfg = CONFIG) {
   }
 
   return {
+    seed: cfg.town.seed,
     bounds: half,
     buildings,
     boxes,

@@ -8,6 +8,7 @@ import { CONFIG } from '../js/config.js';
 import { generateTown, moveWithCollision, hasLineOfSight, steerAround, campAt } from '../js/town.js';
 import { mergeBoxes, resolveBoxes, segmentHitsBox, segmentHitsCircle } from '../js/utils.js';
 import { World3D } from '../js/world3d.js';
+import { buildVoxels, voxelGeometries, voxelFigureGeometry, VOXEL_MATERIALS } from '../js/voxel.js';
 import { Gore } from '../js/gore.js';
 import { Zombie } from '../js/zombie.js';
 import { Bandit } from '../js/bandit.js';
@@ -183,14 +184,98 @@ test('headshots double damage on zombies and bandits', () => {
   assert.equal(b.hp, bhp - 40);
 });
 
+test('the town is a voxel field that is rasterised deterministically', () => {
+  const w = buildVoxels(town, CONFIG.voxel);
+  assert.equal(w.nx, 128, 'a 128-wide cell grid at 1 unit voxels');
+  assert.equal(w.data.byteLength, w.nx * w.ny * w.nz, 'one byte per cell');
+  const again = buildVoxels(town, CONFIG.voxel);
+  assert.deepEqual(Array.from(w.data), Array.from(again.data), 'same seed, same town');
+
+  // Material ids actually used: buildings, roads, ground, props, perimeter.
+  const used = new Set();
+  for (const v of w.data) if (v) used.add(v);
+  for (const id of used) assert.ok(VOXEL_MATERIALS[id], `material ${id} is defined`);
+  assert.ok(used.size >= 8, `the town has varied surfaces, found ${used.size} materials`);
+  assert.ok(used.has(12) && used.has(13), 'roads and bare ground are separate surfaces');
+  assert.ok(used.has(14), 'the town edge is a real wall, not an invisible boundary');
+
+  // Something tall actually exists: a flat slab would have no vertical faces.
+  let maxY = 0;
+  for (let y = w.ny - 1; y >= 0 && !maxY; y--) {
+    for (let i = 0; i < w.nx * w.nz; i++) if (w.data[y * w.nx * w.nz + i]) { maxY = y; break; }
+  }
+  assert.ok(maxY >= 4, `buildings rise above the street, highest level ${maxY}`);
+});
+
+test('voxel meshing culls hidden faces and stays inside a 4 GB budget', () => {
+  const w = buildVoxels(town, CONFIG.voxel);
+  const { chunks, stats } = voxelGeometries(w, CONFIG.voxel.chunk);
+
+  // A solid block costs 2 faces per side, not 6 per voxel: the whole town must
+  // stay far below the naive count of every voxel face drawn.
+  const solidCells = w.data.reduce((n, v) => n + (v ? 1 : 0), 0);
+  const naiveFaces = solidCells * 6;
+  assert.ok(stats.quads < naiveFaces * 0.5, `face culling works: ${stats.quads} quads vs ${naiveFaces} naive`);
+
+  // The real memory ceiling for a 4 GB machine.
+  assert.ok(stats.bytes <= 1024 * 1024, `voxel field is ${(stats.bytes / 1024).toFixed(0)} KB`);
+  assert.ok(stats.gpuBytes <= 12 * 1024 * 1024, `buffers are ${(stats.gpuBytes / 1048576).toFixed(1)} MB`);
+  assert.ok(stats.quads < 60000, `${stats.quads} quads is a low triangle budget`);
+  assert.ok(chunks.length <= 80, `${chunks.length} draw-call chunks`);
+
+  const geo = chunks[0].geometry;
+  assert.equal(geo.attributes.position.count, chunks[0].quads * 6, 'two triangles per quad');
+  assert.ok(geo.attributes.normal && geo.attributes.color, 'normals and baked AO colours present');
+  assert.ok(geo.boundingSphere, 'chunks can be frustum culled');
+});
+
+test('voxel surfaces carry baked ambient occlusion', () => {
+  const w = buildVoxels(town, CONFIG.voxel);
+  const { chunks } = voxelGeometries(w, CONFIG.voxel.chunk);
+  // Vertex colours are linear, so the absolute values are dark; what matters is
+  // the spread between open faces and buried corners.
+  let min = Infinity, max = 0;
+  const seen = new Set();
+  for (const c of chunks) {
+    const col = c.geometry.attributes.color.array;
+    for (let i = 0; i < col.length; i++) { if (col[i] < min) min = col[i]; if (col[i] > max) max = col[i]; seen.add(Math.round(col[i] * 5000)); }
+  }
+  assert.ok(min > 0 && max > min, 'colours vary across the town');
+  assert.ok(max / Math.max(min, 1e-6) > 2, `corners are darker than open faces (${(max / min).toFixed(1)}x spread)`);
+  assert.ok(seen.size > 60, `${seen.size} distinct shade levels — AO is baked, not a flat tint`);
+});
+
+test('figures are voxel bodies sharing one geometry', () => {
+  const fig = voxelFigureGeometry(0.34);
+  const quads = fig.attributes.position.count / 6;
+  assert.ok(quads > 20 && quads < 80, `${quads} quads per body — a voxel person, not a blob`);
+  // 36 quads of shared geometry, not per-body buffers.
+  const s = scene();
+  const zs = Array.from({ length: 60 }, (_, i) => new Zombie(s, town, i % 5, (i % 7) * 2, 'walker', 1));
+  const geos = new Set();
+  s.traverse((o) => { if (o.geometry) geos.add(o.geometry); });
+  assert.equal(geos.size, 1, 'sixty zombies share a single geometry buffer');
+  for (const z of zs) z.dispose();
+  assert.equal(s.children.length, 0, 'disposing removes the instance only');
+});
+
 test('the world builds with shadows, fog and a pooled light budget', () => {
   const s = scene();
   const w = new World3D(s, CONFIG);
   assert.equal(s.fog instanceof THREE.FogExp2, true, 'fog for depth occlusion');
-  const shadowCasters = s.children.filter((c) => c.castShadow).length;
-  assert.ok(shadowCasters > 20, 'geometry casts shadows');
   assert.ok(w.moon.castShadow, 'the moon light casts shadows');
-  assert.ok(w.buildingCount < town.boxes.length, 'buildings are merged');
+  assert.ok(w.chunks.length > 1 && w.chunks.length <= 80, 'the town is a few cullable chunks');
+  const meshes = s.children.filter((c) => c.isMesh);
+  const casters = meshes.filter((c) => c.castShadow);
+  assert.equal(casters.length, w.chunks.length, 'every voxel chunk casts shadows');
+  for (const c of w.chunks) assert.ok(c.receiveShadow, 'and receives them, so corners go dark');
+  const receivers = meshes.filter((c) => c.receiveShadow).length;
+  assert.ok(receivers >= w.chunks.length, 'ground and chunks receive shadows');
+
+  // The whole town shares one material, so materials do not scale with size.
+  const mats = new Set();
+  s.traverse((o) => { if (o.material) mats.add(o.material); });
+  assert.ok(mats.size <= 12, `${mats.size} unique materials in the entire scene`);
 
   w.update(0.016, new THREE.Vector3(0, 1.7, 0));
   const budget = CONFIG.town.lampLights + CONFIG.town.campfireLights;

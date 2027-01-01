@@ -3,6 +3,15 @@ import { CONFIG } from './config.js';
 import { clamp } from './utils.js';
 import { moveWithCollision } from './town.js';
 
+// The viewmodel is one shared gun: a few boxes' worth of geometry and a single
+// material, so the weapon in your hands costs nothing per frame.
+const V_MAT = new THREE.MeshStandardMaterial({ color: 0x1b1b1b, roughness: 0.5, metalness: 0.7 });
+const V_BODY = new THREE.BoxGeometry(0.085, 0.085, 0.5);
+const V_BARREL = new THREE.CylinderGeometry(0.022, 0.022, 0.34, 6);
+const V_GRIP = new THREE.BoxGeometry(0.07, 0.17, 0.09);
+const V_FLASH = new THREE.SphereGeometry(0.06, 6, 5);
+const V_FLASH_MAT = new THREE.MeshBasicMaterial({ color: 0xffb703, transparent: true, opacity: 0 });
+
 // First-person survivor: a body that slides through the town and a viewmodel
 // weapon parented to the camera.
 export class Player {
@@ -30,25 +39,14 @@ export class Player {
   _view() {
     this.viewRoot = new THREE.Group();
     this.camera.add(this.viewRoot);
-    this.gunBody = new THREE.Mesh(
-      new THREE.BoxGeometry(0.085, 0.085, 0.5),
-      new THREE.MeshStandardMaterial({ color: 0x141414, roughness: 0.45, metalness: 0.75 }),
-    );
-    this.gunBarrel = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.022, 0.022, 0.34, 8),
-      new THREE.MeshStandardMaterial({ color: 0x2a2a2a, roughness: 0.4, metalness: 0.85 }),
-    );
+    // Shared module-level geometry/materials: the viewmodel exists once.
+    this.gunBody = new THREE.Mesh(V_BODY, V_MAT);
+    this.gunBarrel = new THREE.Mesh(V_BARREL, V_MAT);
     this.gunBarrel.rotation.x = Math.PI / 2;
     this.gunBarrel.position.set(0, 0.008, -0.4);
-    this.gunGrip = new THREE.Mesh(
-      new THREE.BoxGeometry(0.07, 0.17, 0.09),
-      new THREE.MeshStandardMaterial({ color: 0x1c1010, roughness: 0.8 }),
-    );
+    this.gunGrip = new THREE.Mesh(V_GRIP, V_MAT);
     this.gunGrip.position.set(0, -0.12, 0.14);
-    this.muzzleFlash = new THREE.Mesh(
-      new THREE.SphereGeometry(0.06, 8, 6),
-      new THREE.MeshBasicMaterial({ color: 0xffb703, transparent: true, opacity: 0 }),
-    );
+    this.muzzleFlash = new THREE.Mesh(V_FLASH, V_FLASH_MAT);
     this.muzzleFlash.position.set(0, 0.02, -0.62);
     this.viewRoot.add(this.gunBody, this.gunBarrel, this.gunGrip, this.muzzleFlash);
     this.viewRoot.position.set(0.22, -0.2, -0.42);

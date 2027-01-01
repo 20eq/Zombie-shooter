@@ -68,6 +68,11 @@ reviews:
         Town generation, collision and line of sight. Layout must stay
         deterministic for a given seed, and the move/line-of-sight helpers are
         shared with the tests, so gameplay and tests must not diverge.
+    - path: "js/voxel.js"
+      instructions: >
+        Voxel field and meshing. Keep the grid as one byte per cell, keep hidden
+        faces culled, and keep the vertex buffers small — this is the 4 GB budget.
+        Geometry must share one material; nothing here may allocate per frame.
     - path: "js/world3d.js"
       instructions: >
         Geometry, lights and shadows. Point lights must stay within the pooled

@@ -3,6 +3,35 @@ import { CONFIG } from './config.js';
 import { rand, horizDist } from './utils.js';
 
 // Floating pickups: medkits, ammunition, weapons, and supply crates at camps.
+// Geometry and materials are shared across every pickup in the world.
+const KINDS = {
+  medkit: 0xf2f2f2, ammo: 0xfca311, shotgun: 0xb3121c, rifle: 0x2a4d8f, crate: 0x8a5a2b,
+};
+const CORE_GEO = new THREE.BoxGeometry(0.62, 0.62, 0.62);
+const HALO_GEO = new THREE.SphereGeometry(0.95, 10, 8);
+const CROSS_A = new THREE.BoxGeometry(0.16, 0.08, 0.62);
+const CROSS_B = new THREE.BoxGeometry(0.62, 0.08, 0.16);
+const CROSS_MAT = new THREE.MeshBasicMaterial({ color: 0xc1121f });
+const coreMats = new Map();
+const haloMats = new Map();
+
+function coreMaterial(kind) {
+  if (!coreMats.has(kind)) {
+    const c = KINDS[kind] ?? 0xffffff;
+    coreMats.set(kind, new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 0.7, roughness: 0.4 }));
+  }
+  return coreMats.get(kind);
+}
+
+function haloMaterial(kind) {
+  if (!haloMats.has(kind)) {
+    haloMats.set(kind, new THREE.MeshBasicMaterial({
+      color: KINDS[kind] ?? 0xffffff, transparent: true, opacity: 0.13,
+      blending: THREE.AdditiveBlending, depthWrite: false,
+    }));
+  }
+  return haloMats.get(kind);
+}
 export class Pickup {
   constructor(scene, x, z, kind) {
     this.scene = scene;
@@ -18,28 +47,19 @@ export class Pickup {
   _build() {
     const g = new THREE.Group();
     g.position.set(this.x, 1.1, this.z);
-    const colors = { medkit: 0xf2f2f2, ammo: 0xfca311, shotgun: 0xb3121c, rifle: 0x2a4d8f, crate: 0x8a5a2b };
-    const color = colors[this.kind] ?? 0xffffff;
 
-    this.core = new THREE.Mesh(
-      new THREE.BoxGeometry(0.62, 0.62, 0.62),
-      new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.7, roughness: 0.4 }),
-    );
+    this.core = new THREE.Mesh(CORE_GEO, coreMaterial(this.kind));
     this.core.rotation.set(0.4, 0.6, 0.2);
     g.add(this.core);
 
     if (this.kind === 'medkit') {
-      const crossMat = new THREE.MeshBasicMaterial({ color: 0xc1121f });
-      const a = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.08, 0.62), crossMat);
-      const b = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.08, 0.16), crossMat);
+      const a = new THREE.Mesh(CROSS_A, CROSS_MAT);
+      const b = new THREE.Mesh(CROSS_B, CROSS_MAT);
       a.position.y = 0.34; b.position.y = 0.34;
       g.add(a, b);
     }
 
-    this.halo = new THREE.Mesh(
-      new THREE.SphereGeometry(0.95, 12, 10),
-      new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.13, blending: THREE.AdditiveBlending, depthWrite: false }),
-    );
+    this.halo = new THREE.Mesh(HALO_GEO, haloMaterial(this.kind));
     g.add(this.halo);
     this.group = g;
     this.scene.add(g);
@@ -61,10 +81,7 @@ export class Pickup {
   }
 
   dispose() {
+    // Geometry and materials are shared: only this pickup leaves the scene.
     this.scene.remove(this.group);
-    this.group.traverse((o) => {
-      if (o.geometry) o.geometry.dispose();
-      if (o.material?.dispose) o.material.dispose();
-    });
   }
 }

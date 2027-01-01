@@ -18,6 +18,12 @@ export const CONFIG = {
   bullet: { life: 2.4, radius: 0.18 },
   pickup: { life: 26, radius: 1.6 },
   fx: { maxDecals: 170, decalLife: 32, maxParticles: 600, shakeDecay: 26 },
-  camera: { fov: 78, near: 0.05, far: 300, shadowSize: 2048, shadowSpan: 55 },
+  camera: { fov: 78, near: 0.05, far: 300, shadowSize: 1024, shadowSpan: 48 },
+  // Voxel world resolution. size 1 = 1 unit voxels (128x16x128 grid, ~250 KB)
+  // which is the sweet spot for a 4 GB machine: sharper town, ~5 MB of buffers.
+  voxel: { size: 1, levels: 16, chunk: 16 },
+  // Pixel-ratio ceiling and a hard frame budget: keeps the GPU cost of a 4 GB
+  // laptop predictable instead of letting resolution scale with the display.
+  render: { maxPixelRatio: 1.5, targetFps: 60 },
   quests: { camps: 3 },
 };

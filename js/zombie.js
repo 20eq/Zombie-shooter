@@ -2,8 +2,22 @@ import * as THREE from '../vendor/three/three.module.js';
 import { CONFIG } from './config.js';
 import { clamp, horizDist } from './utils.js';
 import { hasLineOfSight, moveWithCollision, steerAround } from './town.js';
+import { voxelFigureGeometry } from './voxel.js';
 
 let nextId = 1;
+
+// One figure geometry for every zombie in the game, and one material per
+// zombie type: a horde costs almost nothing because nothing is built per body.
+const FIGURE_GEO = voxelFigureGeometry(0.34);
+const TYPE_MATS = new Map();
+function typeMaterial(type, color) {
+  if (!TYPE_MATS.has(type)) {
+    TYPE_MATS.set(type, new THREE.MeshLambertMaterial({
+      color, vertexColors: true, emissive: 0x220505, emissiveIntensity: 0.5,
+    }));
+  }
+  return TYPE_MATS.get(type);
+}
 
 // A zombie: primitives, shambling arms, wall-aware movement, toppling death.
 export class Zombie {
@@ -31,47 +45,24 @@ export class Zombie {
   }
 
   _build(base) {
-    const g = new THREE.Group();
-    const skin = new THREE.MeshStandardMaterial({ color: 0x93a86e, roughness: 0.9 });
-    this.bodyMat = new THREE.MeshStandardMaterial({ color: base.color, roughness: 0.95, emissive: 0x220505, emissiveIntensity: 0.35 });
-    const h = this.height;
-
-    const torso = new THREE.Mesh(new THREE.CapsuleGeometry(this.radius * 0.62, h * 0.42, 4, 8), this.bodyMat);
-    torso.position.y = h * 0.46;
-    torso.castShadow = true;
-    g.add(torso);
-
-    this.head = new THREE.Mesh(new THREE.SphereGeometry(this.radius * 0.44, 10, 8), skin);
-    this.head.position.y = h * 0.83;
-    this.head.castShadow = true;
-    g.add(this.head);
-
-    this.armL = new THREE.Mesh(new THREE.CapsuleGeometry(this.radius * 0.16, h * 0.42, 3, 6), skin);
-    this.armR = this.armL.clone();
-    this.armL.position.set(-this.radius * 0.62, h * 0.55, this.radius * 0.8);
-    this.armR.position.set(this.radius * 0.62, h * 0.55, this.radius * 0.8);
-    this.armL.rotation.x = Math.PI / 2.4;
-    this.armR.rotation.x = Math.PI / 2.4;
-    g.add(this.armL, this.armR);
-
-    const eyeMat = new THREE.MeshBasicMaterial({ color: 0xff2222 });
-    for (const sx of [-1, 1]) {
-      const eye = new THREE.Mesh(new THREE.SphereGeometry(this.radius * 0.1, 6, 5), eyeMat);
-      eye.position.set(sx * this.radius * 0.18, h * 0.85, this.radius * 0.42);
-      g.add(eye);
-    }
-    this.group = g;
-    g.position.set(this.x, 0, this.z);
-    this.scene.add(g);
+    // A voxel figure: shared geometry, shared per-type material, no per-body
+    // allocations. Scale from the figure's natural 1-unit height to this type.
+    const mesh = new THREE.Mesh(FIGURE_GEO, typeMaterial(this.type, base.color));
+    mesh.scale.setScalar(this.height / 1.02);
+    mesh.castShadow = true;
+    mesh.position.set(this.x, 0, this.z);
+    this.mesh = mesh;
+    this.group = mesh;
+    this.scene.add(mesh);
   }
 
   update(dt, player) {
     if (this.dead) {
       this.deathTime += dt;
       const t = clamp(this.deathTime / CONFIG.zombie.deathTime, 0, 1);
-      this.group.rotation.x = t * (Math.PI / 2) * 0.9;
-      this.group.position.y = -t * this.height * 0.42;
-      this.group.scale.setScalar(Math.max(0.05, 1 - t * 0.35));
+      this.mesh.rotation.x = t * (Math.PI / 2) * 0.9;
+      this.mesh.position.y = -t * this.height * 0.4;
+      this.mesh.scale.setScalar((this.height / 1.02) * Math.max(0.05, 1 - t * 0.35));
       return 0;
     }
 
@@ -82,7 +73,7 @@ export class Zombie {
     const dx = player.pos.x - this.x, dz = player.pos.z - this.z;
     const d = Math.hypot(dx, dz) || 1;
     this.facing = Math.atan2(dx, dz);
-    this.group.rotation.y = this.facing;
+    this.mesh.rotation.y = this.facing;
 
     const stop = this.radius + CONFIG.player.radius + 0.35;
     if (d > stop) {
@@ -97,14 +88,10 @@ export class Zombie {
       return this.damage;
     }
 
+    // Body bob and a slight lean are the whole animation: no parts to move.
     const swing = Math.sin(this.walkCycle);
-    this.armL.rotation.x = Math.PI / 2.4 + swing * 0.28;
-    this.armR.rotation.x = Math.PI / 2.4 - swing * 0.28;
-    this.group.position.set(this.x, Math.abs(swing) * 0.055, this.z);
-    this.head.rotation.z = swing * 0.09;
-
-    this.bodyMat.emissive.setHex(this.flash > 0 ? 0xffffff : 0x220505);
-    this.bodyMat.emissiveIntensity = this.flash > 0 ? 1.1 : 0.35;
+    this.mesh.position.set(this.x, Math.abs(swing) * 0.06, this.z);
+    this.mesh.rotation.z = swing * 0.07;
     return 0;
   }
 
@@ -118,11 +105,8 @@ export class Zombie {
   }
 
   dispose() {
-    this.scene.remove(this.group);
-    this.group.traverse((o) => {
-      if (o.geometry) o.geometry.dispose();
-      if (o.material?.dispose) o.material.dispose();
-    });
+    // Geometry and material are shared, so only the instance leaves the scene.
+    this.scene.remove(this.mesh);
   }
 
   get headPosition() { return { x: this.x, y: this.height * 0.85, z: this.z }; }

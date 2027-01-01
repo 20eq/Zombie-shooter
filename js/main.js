@@ -42,11 +42,14 @@ resetWeapons();
 
 // --- Boot ------------------------------------------------------------
 function boot() {
-  renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  // Budget first: cap the backing resolution and keep the cheapest shadow
+  // filter, so the frame cost stays predictable on low-memory machines.
+  renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'default' });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, CONFIG.render.maxPixelRatio));
   renderer.setSize(window.innerWidth, window.innerHeight, false);
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
+  renderer.shadowMap.autoUpdate = true;
   renderer.setClearColor(0x0a0303, 1);
 
   scene = new THREE.Scene();
@@ -68,7 +71,7 @@ function boot() {
 }
 
 function onResize() {
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, CONFIG.render.maxPixelRatio));
   renderer.setSize(window.innerWidth, window.innerHeight, false);
   camera.aspect = window.innerWidth / window.innerHeight;
   camera.updateProjectionMatrix();
@@ -448,10 +451,18 @@ function render(dt) {
 }
 
 let last = performance.now();
+let sinceRender = 0;
+
 function loop(now) {
   const dt = Math.min((now - last) / 1000, 0.05);
   last = now;
-  if (booted && state !== STATE.LOADING) { update(dt); render(dt); }
+  if (booted && state !== STATE.LOADING) {
+    update(dt);
+    // The simulation runs every frame; drawing is capped at targetFps so a
+    // slow machine degrades the picture instead of the game logic.
+    sinceRender += dt * 1000;
+    if (sinceRender >= 1000 / CONFIG.render.targetFps) { sinceRender = 0; render(dt); }
+  }
   requestAnimationFrame(loop);
 }
 

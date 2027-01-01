@@ -17,12 +17,26 @@ three.js r188 is vendored under `vendor/three/` (MIT, licence included), so ther
 
 ## The town
 
-A 4×4 block quarantine zone generated from a fixed seed, so it is the same town every run:
+A walled 4×4 block quarantine zone generated from a fixed seed, so it is the same town every run — and it is **a voxel world**: houses, shops, a church, a factory and collapsed ruins are rasterised into a voxel field, and the ground, roads, rubble, walls and street furniture come from that same field.
 
-- ~60 buildings merged into a handful of draw calls — houses, shops, a church, a factory, collapsed ruins
-- streets, abandoned cars, road barricades, survivor camps with tents and campfires
-- street lamps, a few of them still lit
+- ~60 buildings, 4×4 block grid, streets, abandoned cars, road barricades, street lamps, survivor camps with tents and campfires
 - **survivor camps**: clear the dead out of one and it counts as held, and its supply crate is yours
+- **zombies and bandits are voxel figures too** — one shared body geometry for the whole horde
+
+## Running on 4 GB
+
+The voxel world is built to stay small:
+
+| Cost | Size |
+|---|---|
+| Voxel field | 272 KB (128 × 17 × 128 cells, one byte each) |
+| Town vertex buffers | 5.4 MB (26k visible faces, hidden faces culled) |
+| Draw calls for the town | 64 chunk meshes, all sharing **one** material |
+| Shadow map | 1024², one shadow-casting moon light |
+| Point lights | 7 at most — pooled, never growing with the town |
+| Per zombie | 0 bytes of new geometry or material |
+
+Baked ambient occlusion, per-voxel tint and material colour all live in the vertex colours, so the whole town is one `MeshLambertMaterial` and needs no textures at all. Resolution is capped at 1.5× device pixel ratio and drawing is paced to 60 fps, so a slow machine loses picture quality instead of game logic.
 
 ## Controls
 
@@ -46,13 +60,15 @@ Touch: drag to look, use the on-screen layout for movement.
 - **Bandits**, who keep their distance, need line of sight, and shoot back
 - Escalating waves, headshots at 2× damage, medkits, ammo and weapon drops
 
-**Occlusion, lighting, shadows**
+**Occlusion, lighting, shadows, surfaces**
 - Buildings are real collision geometry: they block movement, sight lines *and* bullets, so cover matters for both sides
-- One shadow-casting moon directional light with a frustum that follows the player
+- **Baked ambient occlusion**: every voxel face darkens where it meets a neighbour, so corners, eaves and doorways read as solid
+- One shadow-casting moon directional light with a frustum that follows the player, and the voxel surfaces receive those shadows
 - Exponential fog for depth, plus a sky dome and blood moon
 - A **pooled point-light budget** — street lamps and campfires are candidate sources, and only the nearest few are real lights, so the count never grows with the town
+- **Surface variety from the voxel data itself**: concrete, brick, stone, steel, wood, metal, canvas, iron, asphalt, dirt, rubble, roofs and the perimeter wall each have their own colour, plus per-voxel brightness jitter so walls never look flat
 - Emissive windows so the town reads as lit from inside
-- Ambient + hemisphere fill, wet additive sheen on the ground
+- Ambient + hemisphere fill
 - Blood droplets that arc and settle, and additive blood pools that stain the streets and fade
 
 ## Layout
@@ -63,7 +79,8 @@ css/style.css         HUD, menus, crosshair
 js/config.js          Every balance number in one place
 js/main.js            Renderer, loop, waves, combat, HUD
 js/town.js            Town generation + collision, line of sight, steering
-js/world3d.js         Builds geometry, lights, shadows, fog from the town
+js/voxel.js           The voxel field: rasterising the town, face-culled meshing, AO
+js/world3d.js         Builds the voxel chunks, lights, shadows, fog from the town
 js/player.js          Movement, look, dash, viewmodel, recoil
 js/zombie.js          Zombie build, AI, damage, death
 js/bandit.js          Bandit AI: range keeping, line of sight, return fire
@@ -83,8 +100,12 @@ vendor/three/         three.js r188 (MIT)
 npm test
 ```
 
-15 tests, all headless — no renderer needed, because the town is generated as plain data and collision/occlusion are pure functions:
+19 tests, all headless — no renderer needed, because the town is generated as plain data and collision/occlusion are pure functions:
 
+- the voxel field is deterministic, uses 1 byte per cell, and the town has varied surfaces (roads, ground, a real perimeter wall, buildings above street level)
+- face culling works and the buffers stay inside the 4 GB budget (field < 1 MB, buffers < 12 MB, < 60k quads, < 80 chunks)
+- ambient occlusion is baked into vertex colours and corners are measurably darker than open faces
+- sixty zombies share exactly one geometry buffer
 - town determinism, bounds, and a clear spawn point
 - every building tested for slide-along collision at four step sizes, from valid start positions
 - buildings occlude line of sight (randomised) and block bullets
