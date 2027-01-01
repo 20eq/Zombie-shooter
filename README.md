@@ -1,17 +1,80 @@
-# BLOODSHOOTER — Zombie Outbreak
+# Two zombie worlds, one repo
 
-A bloody top-down zombie survival shooter. Vanilla JavaScript + Canvas, **zero dependencies**, runs straight in the browser.
+A top-down 2D shooter and a first-person 3D blood world. Vanilla JavaScript, no build step.
 
-![MIT](https://img.shields.io/badge/license-MIT-c1121f)
+| World | What it is | Where |
+|---|---|---|
+| **BLOODSHOOTER** | 2D top-down canvas shooter, zero dependencies | [`index.html`](index.html) |
+| **CRUOR** | 3D first-person survival on a blood-drowned plain | [`worlds/cruor/`](worlds/cruor/) |
 
 ## Play
 
 ```bash
 npm start          # or: python3 -m http.server 8080
-# open http://localhost:8080
+# 2D world:  http://localhost:8080/
+# 3D world:  http://localhost:8080/worlds/cruor/
 ```
 
 No build step, no install. Any static file server works.
+
+---
+
+# CRUOR — The Blood Plain (3D)
+
+**CRUOR** is Latin for *gore, blood that has been shed*. It is an original name for the 3D world, and the whole world is built on that language: a flat of wet crimson under a moon that will not set, ringed by dead stone and blood-obelisks.
+
+### Controls
+
+| Input | Action |
+|---|---|
+| `W A S D` / arrows | Move |
+| Mouse | Look (click the view to capture the pointer) |
+| Left click | Fire |
+| `R` | Reload |
+| `Shift` | Sprint |
+| `Space` | Dash |
+| `1` `2` `3` | **SANGUIS** pistol / **CRUENTUS** scattergun / **HAEMA** rifle |
+| `P` / `Esc` | Pause |
+
+### What's in the 3D world
+
+- **Procedural world** — crimson sky dome, blood moon, a wet additive sheen on the flat, standing stones, glowing blood-obelisks, dead trees, scattered bone rubble and a glowing ring marking the arena.
+- **Above-the-shoulder viewmodel** — a weapon held in view with sway, bob and recoil; each gun reshapes it.
+- **True 3D shooting** — rounds are tracers with swept cylinder collision so they cannot tunnel through a thin runner between frames, and headshots land on the head, not the body column.
+- **Gore in 3D** — blood droplets that arc, bounce and settle, plus additive blood pools that stain the plain and fade over time.
+- **Three zombie types** — walkers, fast runners, and brutes built from primitives, shambling with swinging arms and toppling when they die.
+- **Waves, pickups, HUD** — same progression as the 2D world: scaling waves, medkits, ammo, weapon drops, dash, pause, game-over stats.
+- **Synthesized audio** — all sound generated with WebAudio.
+
+### 3D layout
+
+```
+worlds/cruor/
+  index.html                 Screen markup + HUD
+  css/style.css              Menus, HUD, crosshair, touch controls
+  js/config.js               Every 3D balance number
+  js/main.js                 Renderer, loop, waves, weapons, HUD
+  js/world.js                Procedural scene: sky, ground, stones, trees, ring
+  js/gore.js                 Blood droplets + additive ground pools
+  js/player.js               Movement, look, dash, viewmodel, recoil
+  js/zombie.js               Zombie construction, AI, damage, death
+  js/bullet.js               Tracers + swept collision + headshots
+  js/pickups.js              Medkits, ammo, weapon drops
+  js/input.js                Pointer lock, keyboard, touch look/fire
+  js/audio.js                WebAudio sound effects
+  js/utils.js                Math + 3D helpers
+  vendor/three/              three.js r188 (MIT), vendored so it runs offline
+```
+
+Three.js is vendored locally, so the 3D world needs no network at runtime.
+
+---
+
+# BLOODSHOOTER — Zombie Outbreak (2D)
+
+A bloody top-down zombie survival shooter. Vanilla JavaScript + Canvas, **zero dependencies**, runs straight in the browser.
+
+![MIT](https://img.shields.io/badge/license-MIT-c1121f)
 
 ## Controls
 

@@ -31,4 +31,4 @@ jobs:
         with:
           node-version: 22
       - name: node --check every module
-        run: for f in js/*.js tests/*.mjs; do node --check "$f"; done
+        run: for f in js/*.js worlds/cruor/js/*.js tests/*.mjs; do node --check "$f"; done
