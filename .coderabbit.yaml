@@ -1,0 +1,133 @@
+# CodeRabbit configuration — https://docs.coderabbit.ai/reference/configuration
+language: en-US
+early_access: false
+
+reviews:
+  profile: chill
+  request_changes_workflow: false
+  high_level_summary: true
+  high_level_summary_placeholder: "@coderabbitai summary"
+  review_status: true
+  review_details: false
+  commit_status: true
+  fail_commit_status: false
+  collapse_walkthrough: false
+  changed_files_summary: true
+  sequence_diagrams: true
+  estimate_code_review_effort: true
+  assess_linked_issues: true
+  related_issues: true
+  related_prs: true
+  suggested_labels: true
+  auto_apply_labels: false
+  suggested_reviewers: false
+  poem: false
+
+  auto_review:
+    enabled: true
+    auto_incremental_review: true
+    drafts: false
+    ignore_title_keywords:
+      - "WIP"
+      - "DO NOT MERGE"
+    base_branches:
+      - main
+
+  path_filters:
+    - "!node_modules/**"
+    - "!**/*.lock"
+    - "!AudioCache/**"
+    - "!Compiled/**"
+    - "!_Debug/**"
+
+  path_instructions:
+    - path: "js/config.js"
+      instructions: >
+        This file holds all gameplay balance numbers. Flag any magic number that
+        should live here instead of being hardcoded elsewhere, and call out
+        balance values that look obviously broken (zero/negative damage, fire rate
+        of 0, magazine size of 0, spawn intervals below 0.1s).
+    - path: "js/main.js"
+      instructions: >
+        Main game loop and state machine. Watch for per-frame allocations inside
+        the update/draw loop, leaked event listeners, unbounded arrays (zombies,
+        bullets, pickups) and requestAnimationFrame calling back into a destroyed
+        game. Prefer object reuse or caps for particle/decals collections.
+    - path: "js/zombie.js"
+      instructions: >
+        Zombie AI and rendering. Check that O(n) chase loops stay cheap, that
+        damage/cooldown logic cannot trigger more than once per attack tick, and
+        that movement goes through moveWithCollision rather than raw x/z writes.
+    - path: "js/gore.js"
+      instructions: >
+        Blood droplets and ground pools. Both collections must stay bounded by
+        the caps in js/config.js (fx.maxParticles, fx.maxDecals), and every
+        pooled mesh/material must be disposed when it expires.
+    - path: "js/town.js"
+      instructions: >
+        Town generation, collision and line of sight. Layout must stay
+        deterministic for a given seed, and the move/line-of-sight helpers are
+        shared with the tests, so gameplay and tests must not diverge.
+    - path: "js/voxel.js"
+      instructions: >
+        Voxel field and meshing. Keep the grid as one byte per cell, keep hidden
+        faces culled, and keep the vertex buffers small — this is the 4 GB budget.
+        Geometry must share one material; nothing here may allocate per frame.
+    - path: "js/world3d.js"
+      instructions: >
+        Geometry, lights and shadows. Point lights must stay within the pooled
+        budget (lampLights + campfireLights) no matter how far the player
+        moves; flag any per-frame allocation or light created outside the pool.
+    - path: "js/bandit.js"
+      instructions: >
+        Bandit AI. They must require line of sight before firing and must not
+        be able to shoot through buildings.
+    - path: "js/input.js"
+      instructions: >
+        Input handling. Check touch listener cleanup, passive/non-passive
+        preventDefault usage, and that keydown listeners do not leak on restart.
+    - path: "tests/**"
+      instructions: >
+        Tests use node:test and node:assert/strict. Flag assertions that are
+        trivially true, tests that share mutable module-level state between each
+        other, and any behaviour change that is untested.
+
+  tools:
+    eslint:
+      enabled: true
+    biome:
+      enabled: false
+    ruff:
+      enabled: false
+    markdownlint:
+      enabled: true
+    yamllint:
+      enabled: true
+    gitleaks:
+      enabled: true
+    checkov:
+      enabled: false
+    hadolint:
+      enabled: false
+    shellcheck:
+      enabled: false
+
+chat:
+  auto_reply: true
+
+knowledge_base:
+  opt_out: false
+  learnings:
+    scope: global
+  web_search:
+    enabled: true
+
+code_generation:
+  docstrings:
+    language: en-US
+  unit_tests:
+    path_instructions:
+      - path: "tests/**"
+        instructions: >
+          Use node:test with node:assert/strict, ESM imports, and one focused
+          `test(...)` per behaviour. No snapshot tests.

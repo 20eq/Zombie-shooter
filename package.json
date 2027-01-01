@@ -1,0 +1,22 @@
+{
+  "name": "zombie-shooter",
+  "version": "1.0.0",
+  "private": true,
+  "description": "CRUOR - a first-person 3D zombie survival world in a quarantine town (vanilla JS + three.js, no build step).",
+  "type": "module",
+  "scripts": {
+    "start": "python3 -m http.server 8080 --bind 0.0.0.0",
+    "test": "node --test tests/*.test.mjs",
+    "dev": "python3 -m http.server 8080 --bind 0.0.0.0"
+  },
+  "keywords": [
+    "game",
+    "zombie",
+    "survival",
+    "3d",
+    "threejs",
+    "canvas",
+    "javascript"
+  ],
+  "license": "MIT"
+}
