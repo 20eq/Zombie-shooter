@@ -7,9 +7,11 @@ A first-person 3D zombie survival game set in a quarantined town. Vanilla JavaSc
 ## Play
 
 ```bash
-npm start        # python3 -m http.server 8080
+npm start        # python3 -m http.server 8080 --bind 0.0.0.0
 # http://localhost:8080
 ```
+
+Bound to `0.0.0.0` so the app also loads through a preview proxy or from another device.
 
 three.js r188 is vendored under `vendor/three/` (MIT, licence included), so there is no install and no network at runtime.
 
