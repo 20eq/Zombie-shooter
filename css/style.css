@@ -239,6 +239,11 @@ kbd {
   .stats { grid-template-columns: repeat(3, 1fr); }
   .hud-box { min-width: 70px; padding: 4px 8px; }
   .hud-value { font-size: 16px; }
-  .hud-health { min-width: 140px; }
+  /* Stack-friendly sizing: 320px viewport leaves ~288px inside .hud-bottom */
+  .hud-bottom { gap: 8px; }
+  .hud-health { min-width: 0; flex: 1 1 120px; }
+  .hud-weapon { min-width: 96px; }
   .ammo { font-size: 26px; }
+  .weapon-name { font-size: 12px; letter-spacing: 1px; }
+  #ammo-reserve { font-size: 16px; }
 }

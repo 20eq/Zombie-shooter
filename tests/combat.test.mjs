@@ -106,3 +106,49 @@ test('utils behave', () => {
   assert.equal(formatTime(75), '1:15');
   assert.equal(pickWeighted([{ value: 'only', weight: 1 }]), 'only');
 });
+
+test('fast bullets cannot tunnel through a runner between frames', () => {
+  const runner = new Zombie(122.5, 100, 'runner', 1);
+  runner.angle = Math.PI / 2; // head points away from the bullet line
+  const b = new Bullet(100, 100 + 12, 0, 900, 10, 'rifle');
+  b.update(0.05); // travels 45px — wider than the runner's 32px collision diameter
+  assert.equal(b.checkHit(runner), 'hit', 'swept collision catches the pass-through');
+});
+
+test('headshots are not swallowed by the surrounding body hitbox', () => {
+  const z = new Zombie(200, 200, 'walker', 1);
+  z.angle = 0;
+  const headX = z.x + z.radius * 0.25;
+  const b = new Bullet(headX - 30, z.y, 0, 400, 10, 'pistol');
+  let result = null;
+  for (let i = 0; i < 20 && !result; i++) {
+    b.update(1 / 120); // high refresh rate
+    result = b.checkHit(z);
+  }
+  assert.equal(result, 'headshot');
+});
+
+test('a bullet that ends its path short of a zombie still misses', () => {
+  const z = new Zombie(400, 400, 'walker', 1);
+  const b = new Bullet(0, 0, 0, 100, 10, 'pistol');
+  b.update(0.05);
+  assert.equal(b.checkHit(z), null);
+});
+
+test('muzzle flashes respect the particle cap', () => {
+  const p = new Particles();
+  for (let i = 0; i < 400; i++) p.bloodBurst(10, 10, true);
+  assert.equal(p.items.length, CONFIG.blood.maxParticles, 'filled to the cap');
+  p.muzzle(10, 10, 0);
+  assert.equal(p.items.length, CONFIG.blood.maxParticles, 'muzzle flash cannot exceed the cap');
+});
+
+test('zombie tuning comes from CONFIG', () => {
+  const z = new Zombie(0, 0, 'walker', 3);
+  assert.equal(z.maxHp, CONFIG.zombieTypes.walker.hp + 2 * CONFIG.zombie.hpGrowthPerWave);
+  z.attackCooldown = 0;
+  const pl = new Player(100, 100);
+  z.x = pl.x; z.y = pl.y;
+  z.update(1 / 60, pl);
+  assert.equal(z.attackCooldown, CONFIG.zombie.attackCooldown);
+});

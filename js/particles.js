@@ -36,6 +36,7 @@ export class Particles {
 
   muzzle(x, y, angle) {
     for (let i = 0; i < 5; i++) {
+      if (this.items.length >= CONFIG.blood.maxParticles) break;
       const a = angle + rand(-0.3, 0.3);
       const sp = rand(120, 320);
       this.items.push({

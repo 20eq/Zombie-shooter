@@ -50,6 +50,19 @@ export const CONFIG = {
       kick: 3,
     },
   },
+  zombie: {
+    attackCooldown: 0.7,
+    hpGrowthPerWave: 4,
+    headshotMultiplier: 2,
+    hitFlashTime: 0.08,
+    deathFadeTime: 0.5,
+  },
+  bullet: {
+    life: 1.4,
+  },
+  pickup: {
+    life: 20,
+  },
   zombieTypes: {
     walker: { hp: 60, speed: 62, radius: 15, damage: 10, score: 100, color: '#5a7d3a', skin: '#8fae6b' },
     runner: { hp: 35, speed: 135, radius: 13, damage: 8, score: 150, color: '#6b8e23', skin: '#a8c686' },

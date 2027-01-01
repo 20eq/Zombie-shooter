@@ -10,7 +10,7 @@ export class Zombie {
     this.type = type;
     this.x = x; this.y = y;
     this.radius = base.radius;
-    this.maxHp = base.hp + (wave - 1) * 4; // slight scaling
+    this.maxHp = base.hp + (wave - 1) * CONFIG.zombie.hpGrowthPerWave;
     this.hp = this.maxHp;
     this.speed = base.speed * rand(0.85, 1.15);
     this.damage = base.damage;
@@ -48,7 +48,7 @@ export class Zombie {
       this.x += (dx / d) * this.speed * dt;
       this.y += (dy / d) * this.speed * dt;
     } else if (this.attackCooldown <= 0) {
-      this.attackCooldown = 0.7;
+      this.attackCooldown = CONFIG.zombie.attackCooldown;
       player.takeDamage(this.damage);
       return this.damage; // signal damage dealt
     }
@@ -57,9 +57,9 @@ export class Zombie {
 
   takeDamage(amount, isHeadshot) {
     if (this.dead) return 0;
-    const dmg = isHeadshot ? amount * 2 : amount;
+    const dmg = isHeadshot ? amount * CONFIG.zombie.headshotMultiplier : amount;
     this.hp -= dmg;
-    this.flash = 0.08;
+    this.flash = CONFIG.zombie.hitFlashTime;
     if (this.hp <= 0) {
       this.dead = true;
       this.deathTime = 0;
@@ -73,7 +73,7 @@ export class Zombie {
     ctx.translate(x, y);
 
     if (this.dead) {
-      const t = clamp(this.deathTime / 0.5, 0, 1);
+      const t = clamp(this.deathTime / CONFIG.zombie.deathFadeTime, 0, 1);
       ctx.globalAlpha = 1 - t;
       ctx.rotate(this.angle + t * 0.6);
       ctx.fillStyle = this.color;

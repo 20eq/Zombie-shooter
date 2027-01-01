@@ -62,6 +62,10 @@ function resetWeaponState() {
 resetWeaponState();
 
 function resetGame() {
+  clearBannerTimeout();
+  input.mousePressed = false;
+  input.touchFirePressed = false;
+  input.touchFireHeld = false;
   player.reset(CONFIG.world.width / 2, CONFIG.world.height / 2);
   zombies = []; bullets = []; pickups = [];
   particles.clear();
@@ -184,15 +188,28 @@ function applyPickup(p) {
 const $ = (id) => document.getElementById(id);
 const hud = $('hud'), startScreen = $('start-screen'), pauseScreen = $('pause-screen'), overScreen = $('gameover-screen');
 
+let bannerTimeout = null;
+
+function clearBannerTimeout() {
+  if (bannerTimeout !== null) {
+    clearTimeout(bannerTimeout);
+    bannerTimeout = null;
+  }
+}
+
 function showBanner(text) {
   const b = $('wave-banner');
+  clearBannerTimeout();
   b.textContent = text;
   b.classList.remove('hidden');
   // restart animation
   b.style.animation = 'none';
   void b.offsetWidth;
   b.style.animation = '';
-  setTimeout(() => b.classList.add('hidden'), 2300);
+  bannerTimeout = setTimeout(() => {
+    b.classList.add('hidden');
+    bannerTimeout = null;
+  }, 2300);
 }
 
 function updateHUD() {
@@ -232,6 +249,11 @@ function showScreen(name) {
   $('touch-controls').classList.toggle('hidden', !(name === 'playing' && input.isTouch));
 }
 
+function refreshTouchControls() {
+  if (state === STATE.MENU || state === STATE.OVER) return;
+  $('touch-controls').classList.toggle('hidden', !(state === STATE.PLAYING && input.isTouch));
+}
+
 function gameOver() {
   state = STATE.OVER;
   sfx.gameOver();
@@ -262,6 +284,7 @@ $('restart-btn').addEventListener('click', startGame);
 $('restart-btn-2').addEventListener('click', startGame);
 $('resume-btn').addEventListener('click', togglePause);
 
+input.onTouchDetected = refreshTouchControls;
 input.onPause = togglePause;
 input.onReload = startReload;
 input.onDash = () => { if (state === STATE.PLAYING && player.tryDash(input.moveVector)) sfx.dash(); };
@@ -285,10 +308,13 @@ function update(dt) {
   player.update(dt, input.moveVector, input.sprinting, aimX, aimY);
   if (!player.alive) { gameOver(); return; }
 
-  // Weapons
+  // Weapons — advance every weapon's fire cooldown so switching back to a
+  // recently-fired weapon does not swallow the next click.
+  for (const key of Object.keys(weaponState)) {
+    weaponState[key].fireCooldown = Math.max(0, weaponState[key].fireCooldown - dt);
+  }
   const w = CONFIG.weapons[currentWeapon];
   const ws = weaponState[currentWeapon];
-  ws.fireCooldown = Math.max(0, ws.fireCooldown - dt);
   if (ws.reloadTimer > 0) {
     ws.reloadTimer -= dt;
     if (ws.reloadTimer <= 0) finishReload();
@@ -328,6 +354,10 @@ function update(dt) {
       shake = Math.min(shake + 4, 12);
     }
   }
+  // A zombie may have killed the player this frame — stop here so a medkit
+  // cannot heal a dead player and game over reports the real health.
+  if (!player.alive) { gameOver(); return; }
+
   // Separation (simple pairwise, capped for perf)
   for (let i = 0; i < zombies.length; i++) {
     const a = zombies[i];
@@ -345,7 +375,7 @@ function update(dt) {
       }
     }
   }
-  zombies = zombies.filter(z => !(z.dead && z.deathTime > 0.5));
+  zombies = zombies.filter(z => !(z.dead && z.deathTime > CONFIG.zombie.deathFadeTime));
 
   // Bullets vs zombies
   for (const b of bullets) {
@@ -490,8 +520,10 @@ if (new URLSearchParams(window.location.search).has('debug')) {
     snapshot: () => ({
       state, wave, score, kills, shotsFired, shotsHit,
       camX, camY,
+      time: playTime,
       weapon: currentWeapon,
       mag: weaponState[currentWeapon].mag,
+      reserve: weaponState[currentWeapon].reserve,
       player: { x: player.x, y: player.y, health: player.health, alive: player.alive },
       zombies: zombies.map(z => ({ x: z.x, y: z.y, hp: z.hp, type: z.type, dead: z.dead })),
       decals: particles.decals.length,
@@ -499,5 +531,16 @@ if (new URLSearchParams(window.location.search).has('debug')) {
       pickups: pickups.length,
     }),
     spawnAt: (x, y, type = 'walker') => { zombies.push(new Zombie(x, y, type, wave)); },
+    restart: () => startGame(),
+    selectWeapon: (key) => switchWeapon(key),
+    giveWeapon: (key) => {
+      if (!CONFIG.weapons[key]) return;
+      ownedWeapons.add(key);
+      weaponState[key].mag = CONFIG.weapons[key].magazine;
+      weaponState[key].reserve = CONFIG.weapons[key].reserve;
+      switchWeapon(key);
+    },
+    setMag: (key, n) => { if (weaponState[key]) weaponState[key].mag = n; },
+    hurtPlayer: (amount) => { player.takeDamage(amount); },
   };
 }

@@ -1,3 +1,4 @@
+import { CONFIG } from './config.js';
 import { dist, rand } from './utils.js';
 
 export class Pickup {
@@ -5,7 +6,7 @@ export class Pickup {
     this.x = x; this.y = y;
     this.kind = kind; // 'medkit' | 'ammo' | 'shotgun' | 'rifle'
     this.radius = 14;
-    this.life = 20;
+    this.life = CONFIG.pickup.life;
     this.dead = false;
     this.bob = rand(0, Math.PI * 2);
   }

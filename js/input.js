@@ -17,8 +17,38 @@ export class Input {
     this.onReload = null;
     this.onDash = null;
     this.onWeapon = null;
+    this.onTouchDetected = null;
 
+    this.isTouch = this._guessTouch();
     this._bind();
+    this._detectTouch();
+  }
+
+  /** Best-effort touch capability guess before any touch event arrives. */
+  _guessTouch() {
+    try {
+      if (navigator.maxTouchPoints > 0) return true;
+      if (window.matchMedia?.('(pointer: coarse)').matches) return true;
+      if ('ontouchstart' in window) return true;
+    } catch { /* ignore */ }
+    return false;
+  }
+
+  /**
+   * The touch sticks start hidden, so rely on a window-level listener to notice
+   * the first touch anywhere on the page, not just on the hidden controls.
+   */
+  _detectTouch() {
+    const onFirstTouch = () => {
+      if (!this.isTouch) {
+        this.isTouch = true;
+        this.onTouchDetected?.();
+      }
+    };
+    window.addEventListener('touchstart', onFirstTouch, { passive: true, once: false });
+    window.addEventListener('pointerdown', (e) => {
+      if (e.pointerType === 'touch') onFirstTouch();
+    }, { passive: true });
   }
 
   _bind() {
