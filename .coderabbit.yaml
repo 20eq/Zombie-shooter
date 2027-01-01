@@ -110,5 +110,3 @@ code_generation:
         instructions: >
           Use node:test with node:assert/strict, ESM imports, and one focused
           `test(...)` per behaviour. No snapshot tests.
-  pr_reviews:
-    path_instructions: []
