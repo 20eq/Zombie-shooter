@@ -1,0 +1,114 @@
+# CodeRabbit configuration — https://docs.coderabbit.ai/reference/configuration
+language: en-US
+early_access: false
+
+reviews:
+  profile: chill
+  request_changes_workflow: false
+  high_level_summary: true
+  high_level_summary_placeholder: "@coderabbitai summary"
+  review_status: true
+  review_details: false
+  commit_status: true
+  fail_commit_status: false
+  collapse_walkthrough: false
+  changed_files_summary: true
+  sequence_diagrams: true
+  estimate_code_review_effort: true
+  assess_linked_issues: true
+  related_issues: true
+  related_prs: true
+  suggested_labels: true
+  auto_apply_labels: false
+  suggested_reviewers: false
+  poem: false
+
+  auto_review:
+    enabled: true
+    auto_incremental_review: true
+    drafts: false
+    ignore_title_keywords:
+      - "WIP"
+      - "DO NOT MERGE"
+    base_branches:
+      - main
+
+  path_filters:
+    - "!node_modules/**"
+    - "!**/*.lock"
+    - "!AudioCache/**"
+    - "!Compiled/**"
+    - "!_Debug/**"
+
+  path_instructions:
+    - path: "js/config.js"
+      instructions: >
+        This file holds all gameplay balance numbers. Flag any magic number that
+        should live here instead of being hardcoded elsewhere, and call out
+        balance values that look obviously broken (zero/negative damage, fire rate
+        of 0, magazine size of 0, spawn intervals below 0.1s).
+    - path: "js/main.js"
+      instructions: >
+        Main game loop and state machine. Watch for per-frame allocations inside
+        the update/draw loop, leaked event listeners, unbounded arrays (zombies,
+        bullets, pickups) and requestAnimationFrame calling back into a destroyed
+        game. Prefer object reuse or caps for particle/decals collections.
+    - path: "js/zombie.js"
+      instructions: >
+        Zombie AI and rendering. Check that O(n) chase loops stay cheap and that
+        damage/cooldown logic cannot be triggered more than once per attack tick.
+    - path: "js/particles.js"
+      instructions: >
+        Blood particles and decals. Both collections must stay bounded by the
+        caps in js/config.js (blood.maxParticles, blood.maxDecals).
+    - path: "js/input.js"
+      instructions: >
+        Input handling. Check touch listener cleanup, passive/non-passive
+        preventDefault usage, and that keydown listeners do not leak on restart.
+    - path: "tests/**"
+      instructions: >
+        Tests use node:test and node:assert/strict. Flag assertions that are
+        trivially true, tests that share mutable module-level state between each
+        other, and any behaviour change that is untested.
+
+  tools:
+    eslint:
+      enabled: true
+    biome:
+      enabled: false
+    ruff:
+      enabled: false
+    markdownlint:
+      enabled: true
+    yamllint:
+      enabled: true
+    gitleaks:
+      enabled: true
+    checkov:
+      enabled: false
+    hadolint:
+      enabled: false
+    shellcheck:
+      enabled: false
+
+chat:
+  auto_reply: true
+
+knowledge_base:
+  opt_out: false
+  learnings:
+    scope: global
+  web_search:
+    enabled: true
+
+code_generation:
+  docstrings:
+    language: en-US
+  unit_tests:
+    path_instructions:
+      - path: "tests/**"
+        instructions: >
+          Use node:test with node:assert/strict, ESM imports, and one focused
+          `test(...)` per behaviour. No snapshot tests.
+  pr_reviews:
+    path_instructions: []
