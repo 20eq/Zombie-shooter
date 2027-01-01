@@ -81,14 +81,6 @@ export class Input {
       e.preventDefault();
     }, { passive: false });
     this.canvas.addEventListener('touchend', () => { touchId = null; });
-
-    const fireBtn = document.getElementById('fire-btn');
-    if (fireBtn) {
-      fireBtn.addEventListener('touchstart', (e) => {
-        this.mouseDown = true; this.pressPending = true; e.preventDefault();
-      }, { passive: false });
-      fireBtn.addEventListener('touchend', () => { this.mouseDown = false; });
-    }
   }
 
   requestLock() {

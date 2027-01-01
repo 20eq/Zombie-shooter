@@ -2,7 +2,7 @@
   "name": "zombie-shooter",
   "version": "1.0.0",
   "private": true,
-  "description": "BLOODSHOOTER - a bloody top-down zombie survival shooter (vanilla JS + Canvas, zero dependencies).",
+  "description": "CRUOR - a first-person 3D zombie survival world in a quarantine town (vanilla JS + three.js, no build step).",
   "type": "module",
   "scripts": {
     "start": "python3 -m http.server 8080",
@@ -12,7 +12,9 @@
   "keywords": [
     "game",
     "zombie",
-    "shooter",
+    "survival",
+    "3d",
+    "threejs",
     "canvas",
     "javascript"
   ],

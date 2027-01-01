@@ -1,134 +1,79 @@
-# Two zombie worlds, one repo
+# CRUOR — The Blood Town
 
-A top-down 2D shooter and a first-person 3D blood world. Vanilla JavaScript, no build step.
+A first-person 3D zombie survival game set in a quarantined town. Vanilla JavaScript + three.js, no build step.
 
-| World | What it is | Where |
-|---|---|---|
-| **CRUOR** | 3D first-person survival on a blood-drowned plain | [`worlds/cruor/`](worlds/cruor/) |
-| **BLOODSHOOTER** | 2D top-down canvas shooter, zero dependencies | [`worlds/bloodshooter/`](worlds/bloodshooter/) |
+**CRUOR** is Latin for *gore* — the blood that has been shed.
 
 ## Play
 
 ```bash
-npm start          # or: python3 -m http.server 8080
-# world picker:  http://localhost:8080/
-# 3D world:      http://localhost:8080/worlds/cruor/
-# 2D world:      http://localhost:8080/worlds/bloodshooter/
+npm start        # python3 -m http.server 8080
+# http://localhost:8080
 ```
 
-No build step, no install. Any static file server works. The root page is just a
-picker — open the world you want directly if you prefer.
+three.js r188 is vendored under `vendor/three/` (MIT, licence included), so there is no install and no network at runtime.
 
----
+## The town
 
-# CRUOR — The Blood Plain (3D)
+A 4×4 block quarantine zone generated from a fixed seed, so it is the same town every run:
 
-**CRUOR** is Latin for *gore, blood that has been shed*. It is an original name for the 3D world, and the whole world is built on that language: a flat of wet crimson under a moon that will not set, ringed by dead stone and blood-obelisks.
-
-### Controls
-
-| Input | Action |
-|---|---|
-| `W A S D` / arrows | Move |
-| Mouse | Look (click the view to capture the pointer) |
-| Left click | Fire |
-| `R` | Reload |
-| `Shift` | Sprint |
-| `Space` | Dash |
-| `1` `2` `3` | **SANGUIS** pistol / **CRUENTUS** scattergun / **HAEMA** rifle |
-| `P` / `Esc` | Pause |
-
-### What's in the 3D world
-
-- **Procedural world** — crimson sky dome, blood moon, a wet additive sheen on the flat, standing stones, glowing blood-obelisks, dead trees, scattered bone rubble and a glowing ring marking the arena.
-- **Above-the-shoulder viewmodel** — a weapon held in view with sway, bob and recoil; each gun reshapes it.
-- **True 3D shooting** — rounds are tracers with swept cylinder collision so they cannot tunnel through a thin runner between frames, and headshots land on the head, not the body column.
-- **Gore in 3D** — blood droplets that arc, bounce and settle, plus additive blood pools that stain the plain and fade over time.
-- **Three zombie types** — walkers, fast runners, and brutes built from primitives, shambling with swinging arms and toppling when they die.
-- **Waves, pickups, HUD** — same progression as the 2D world: scaling waves, medkits, ammo, weapon drops, dash, pause, game-over stats.
-- **Synthesized audio** — all sound generated with WebAudio.
-
-### 3D layout
-
-```
-worlds/cruor/
-  index.html                 Screen markup + HUD
-  css/style.css              Menus, HUD, crosshair, touch controls
-  js/config.js               Every 3D balance number
-  js/main.js                 Renderer, loop, waves, weapons, HUD
-  js/world.js                Procedural scene: sky, ground, stones, trees, ring
-  js/gore.js                 Blood droplets + additive ground pools
-  js/player.js               Movement, look, dash, viewmodel, recoil
-  js/zombie.js               Zombie construction, AI, damage, death
-  js/bullet.js               Tracers + swept collision + headshots
-  js/pickups.js              Medkits, ammo, weapon drops
-  js/input.js                Pointer lock, keyboard, touch look/fire
-  js/audio.js                WebAudio sound effects
-  js/utils.js                Math + 3D helpers
-  vendor/three/              three.js r188 (MIT), vendored so it runs offline
-```
-
-Three.js is vendored locally, so the 3D world needs no network at runtime.
-
----
-
-# BLOODSHOOTER — Zombie Outbreak (2D)
-
-A bloody top-down zombie survival shooter. Vanilla JavaScript + Canvas, **zero dependencies**, runs straight in the browser.
-
-![MIT](https://img.shields.io/badge/license-MIT-c1121f)
+- ~60 buildings merged into a handful of draw calls — houses, shops, a church, a factory, collapsed ruins
+- streets, abandoned cars, road barricades, survivor camps with tents and campfires
+- street lamps, a few of them still lit
+- **survivor camps**: clear the dead out of one and it counts as held, and its supply crate is yours
 
 ## Controls
 
 | Input | Action |
 |---|---|
 | `W A S D` / arrows | Move |
-| Mouse | Aim |
-| Left click | Shoot |
+| Mouse | Look (click to capture the pointer) |
+| Left click | Fire |
 | `R` | Reload |
 | `Shift` | Sprint |
-| `Space` | Dash (short invulnerable-ish burst) |
-| `1` `2` `3` | Pistol / Shotgun / Rifle (once picked up) |
+| `Space` | Dash |
+| `1` `2` `3` | **SANGUIS** pistol · **CRUENTUS** scattergun · **HAEMA** rifle |
 | `P` / `Esc` | Pause |
 
-Touch: left stick moves, right stick aims + fires, plus a FIRE button.
+Touch: drag to look, use the on-screen layout for movement.
 
-## Features
+## What's in it
 
-- **Three weapons** — pistol (steady), shotgun (7 pellets, close range), rifle (full-auto).
-- **Three zombie types** — walkers, fast runners, tanky brutes that drop medkits/weapons.
-- **Headshots** — hit the head and you deal 2× damage and score bonus points.
-- **Gore** — blood particle bursts on every hit, and persistent blood decals that stain the street and slowly fade.
-- **Endless waves** — each wave spawns more zombies, and the chance of a brute rises every wave (runners keep a flat chance from `CONFIG.wave.runnerChance`).
-- **Juice** — screen shake, damage vignette, muzzle flashes, reload bar, hit flash.
-- **Pickups** — medkits, ammo, and new weapons dropped by dead zombies.
-- **Synthesized audio** — all gunshots, groans, and pickups generated in the browser via WebAudio. No audio files.
-- **Stats** — wave, score, kills, accuracy and survival time on the game-over screen.
+**Disease, dead and desperate**
+- Three zombie types — walkers, runners, brutes — that path around buildings instead of through them
+- **Bandits**, who keep their distance, need line of sight, and shoot back
+- Escalating waves, headshots at 2× damage, medkits, ammo and weapon drops
 
-## Project layout
+**Occlusion, lighting, shadows**
+- Buildings are real collision geometry: they block movement, sight lines *and* bullets, so cover matters for both sides
+- One shadow-casting moon directional light with a frustum that follows the player
+- Exponential fog for depth, plus a sky dome and blood moon
+- A **pooled point-light budget** — street lamps and campfires are candidate sources, and only the nearest few are real lights, so the count never grows with the town
+- Emissive windows so the town reads as lit from inside
+- Ambient + hemisphere fill, wet additive sheen on the ground
+- Blood droplets that arc and settle, and additive blood pools that stain the streets and fade
+
+## Layout
 
 ```
-worlds/bloodshooter/
-  index.html          Screen markup + HUD
-  css/style.css       All styling (menus, HUD, touch sticks)
-  js/config.js        Every balance number in one place
-  js/main.js          Game loop, waves, input wiring, render, HUD
-  js/player.js        Movement, dash, aiming, health
-  js/zombie.js        AI chase, attack, damage, rendering
-  js/bullet.js        Projectiles + hit / headshot detection
-  js/particles.js     Blood particles + persistent blood decals
-  js/pickups.js       Medkits, ammo and weapon drops
-  js/audio.js         WebAudio synthesized sound effects
-  js/input.js         Keyboard, mouse and touch input
-  js/utils.js         Small math/format helpers
-
-tests/                Node test runner suites (2D + 3D)
-index.html            World picker at the repo root
+index.html            Screen markup + HUD
+css/style.css         HUD, menus, crosshair
+js/config.js          Every balance number in one place
+js/main.js            Renderer, loop, waves, combat, HUD
+js/town.js            Town generation + collision, line of sight, steering
+js/world3d.js         Builds geometry, lights, shadows, fog from the town
+js/player.js          Movement, look, dash, viewmodel, recoil
+js/zombie.js          Zombie build, AI, damage, death
+js/bandit.js          Bandit AI: range keeping, line of sight, return fire
+js/bullet.js          Tracers, swept collision, cover, headshots
+js/gore.js            Blood droplets + ground pools
+js/pickups.js         Medkits, ammo, weapons, camp crates
+js/input.js           Pointer lock, keyboard, touch look
+js/audio.js           WebAudio sound effects (no audio files)
+js/utils.js           Math, collision, occlusion, geometry merge
+tests/world3d.test.mjs  Headless tests (node:test)
+vendor/three/         three.js r188 (MIT)
 ```
-
-## Tuning
-
-All gameplay numbers live in `js/config.js`: weapon damage/fire rate/magazine, zombie HP/speed/damage, wave growth curves, and the max blood particle/decal caps.
 
 ## Testing
 
@@ -136,28 +81,17 @@ All gameplay numbers live in `js/config.js`: weapon damage/fire rate/magazine, z
 npm test
 ```
 
-- `tests/bloodshooter.test.mjs` — damage math, headshot detection, swept bullet collision, particle caps, player health, zombie melee cooldown, config sourcing, utils.
-- `tests/bloodshooter.runtime.test.mjs` — boots the real `worlds/bloodshooter/js/main.js` against a tiny hand-rolled DOM stub and drives the actual game loop: start, wave 1, firing, shotgun pellet spread, reload, holstered-weapon cooldowns, kill/score/blood, game over, restart, pause and touch-control activation.
-- `tests/cruor.test.mjs` — the 3D world, headless: swept cylinder collision, headshot vs body detection, bullets passing overhead, zombie AI and melee cooldown, gore caps and cleanup, player move/dash/heal/death, arena clamping, aim spread, pickups, plus static guards that every DOM id the 3D game touches exists in its HTML and every `THREE.*` API it references exists in the vendored build.
+15 tests, all headless — no renderer needed, because the town is generated as plain data and collision/occlusion are pure functions:
 
-43 tests, all green on Node 20 and 22.
+- town determinism, bounds, and a clear spawn point
+- every building tested for slide-along collision at four step sizes, from valid start positions
+- buildings occlude line of sight (randomised) and block bullets
+- zombies steer around walls and never end up inside a building
+- bandits do not shoot without line of sight, and do shoot when it is clear
+- headshots, gore caps and cleanup, player movement/dash/damage/pickups
+- the world's shadow casters, fog, and pooled light count staying capped as the player moves
+- two static guards: every DOM id the game touches exists, and every `THREE.*` API resolves
 
-## Debug hook
+## Debug hooks
 
-Append `?debug=1` to the URL to expose `window.__game`:
-
-| Helper | Purpose |
-|---|---|
-| `snapshot()` | live state: wave, score, kills, weapon, ammo, player, zombies, blood counts |
-| `spawnAt(x, y, type)` | drop a zombie of `walker` / `runner` / `brute` at a world position |
-| `restart()` | restart the run |
-| `selectWeapon(key)` / `giveWeapon(key)` / `setMag(key, n)` | weapon controls for tests |
-| `hurtPlayer(amount)` | apply damage |
-
-The runtime test suite uses these hooks; they do nothing during normal play.
-
-## Tech notes
-
-- ES modules with `<script type="module">`, so it must be served over HTTP (not `file://`).
-- Canvas is scaled for `devicePixelRatio` and resizes with the window.
-- World is 2400×2400 with a camera that follows the player and clamps to bounds.
+Add `?debug=1` for `window.__cruor`: `snapshot()`, `spawnAt(x, z, type)`, `spawnBanditAt(x, z)`, `restart()`, `selectWeapon`, `giveWeapon`, `setMag`, `hurtPlayer`, `lookAt(x, y, z)`. Nothing happens without the flag.
